@@ -17,19 +17,30 @@ export class AppComponent implements OnInit {
     private gameService: GameEngineService
   ) {}
 
-  gameState: 'CHAR_SELECT' | 'LEVEL_SELECT' | 'PLAYING' = 'CHAR_SELECT';
+  // ================= 1. QUẢN LÝ LUỒNG MÀN HÌNH =================
+  gameState: 'MAIN_MENU' | 'CHAR_SELECT' | 'CHAPTER_SELECT' | 'LEVEL_SELECT' | 'PLAYING' = 'MAIN_MENU';
+  
   selectedChar: string = '';
+  selectedChapter: number = 1;
   currentLevel: number = 1;
-  playerPos: number = 0;
   
+  // ================= 2. QUẢN LÝ POPUP & NHIỆM VỤ =================
+  showDialogue: boolean = false; 
+  showWinPopup: boolean = false; 
+
+  currentQuest = {
+    npcName: "",
+    npcAvatar: "",
+    dialogueText: "",
+    taskDesc: ""
+  };
+
+  // ================= 3. QUẢN LÝ DATA & NHÂN VẬT =================
   charAnimState: 'idle' | 'run' | 'hurt' = 'idle'; 
-  
   isWaitingForQuery: boolean = true;
   quaiVatData: any[] = [];
-  
   currentMessage: string = "Dungeon OS initialized.. Ready for commands!";
-
-  sqlKeywords: string[] = ['SELECT', 'FROM', 'WHERE', 'UPDATE', 'SET', 'INSERT', 'INTO', 'VALUES', 'DELETE', 'AND', 'OR'];
+  sqlKeywords: string[] = ['SELECT', 'FROM', 'WHERE', 'UPDATE', 'SET', 'INSERT', 'INTO', 'VALUES', 'DELETE', 'AND', 'OR', 'ORDER', 'BY', 'DESC', 'ASC', 'LIMIT'];
 
   ngOnInit() {
     this.gameService.startLevel1().subscribe({
@@ -42,32 +53,101 @@ export class AppComponent implements OnInit {
     });
   }
 
+  // ================= CÁC HÀM CHUYỂN MÀN HÌNH =================
+  startGame() {
+    this.gameState = 'CHAR_SELECT';
+  }
+
   chooseCharacter(charName: string) {
     this.selectedChar = charName;
-    this.gameState = 'LEVEL_SELECT';
+    this.gameState = 'CHAPTER_SELECT';
+  }
+
+  chooseChapter(chapId: number) {
+    this.selectedChapter = chapId;
+    this.gameState = 'LEVEL_SELECT'; 
   }
 
   chooseLevel(level: number) {
     this.currentLevel = level;
     this.gameState = 'PLAYING';
-  }
-
-  getCharacterClass() {
-    let prefix = 'pink';
-    if (this.selectedChar === 'Owlet_Monster') prefix = 'owlet';
-    if (this.selectedChar === 'Dude_Monster') prefix = 'dude';
     
-    return `${prefix}-${this.charAnimState}`; 
-  }
-
-  getStaticCharacterClass() {
-    let prefix = 'pink';
-    if (this.selectedChar === 'Owlet_Monster') prefix = 'owlet';
-    if (this.selectedChar === 'Dude_Monster') prefix = 'dude';
+    if (level === 1) {
+      this.currentQuest = {
+        npcName: "Chỉ Huy Râu Trắng",
+        npcAvatar: "dude-idle",
+        dialogueText: "Tân binh! Đội trinh sát vừa mã hóa danh sách quái vật vào bảng QUAIVAT. Ta cần nhìn thấy toàn bộ nội dung của bảng này ngay lập tức. Cậu làm được chứ?",
+        taskDesc: "Sử dụng lệnh SELECT để lấy tất cả các cột từ bảng QUAIVAT."
+      };
+    }
     
-    return `${prefix}-idle`; 
+    this.showDialogue = true; 
+    this.showWinPopup = false;
   }
 
+  // ================= CÁC HÀM XỬ LÝ NÚT BẤM =================
+  acceptQuest() {
+    this.showDialogue = false; 
+  }
+
+  declineQuest() {
+    this.gameState = 'CHAPTER_SELECT'; 
+  }
+
+nextLevel() {
+    this.showWinPopup = false;
+    this.currentLevel++; 
+    this.quaiVatData = []; 
+    this.isWaitingForQuery = true;
+    this.currentMessage = "Dungeon OS Ready...";
+
+    // ================= KỊCH BẢN TỪ LEVEL 2 ĐẾN LEVEL 5 =================
+    if (this.currentLevel === 2) {
+      this.currentQuest = {
+        npcName: "Chỉ Huy Râu Trắng",
+        npcAvatar: "dude-idle",
+        dialogueText: "Tốt lắm! Nhưng bảng dữ liệu dài dòng quá. Ta chỉ cần biết Tên Quái và Đặc Tính của chúng để rèn vũ khí thôi!",
+        taskDesc: "Sử dụng SELECT để lấy 2 cột: TenQuai và DacTinh từ bảng QUAIVAT."
+      };
+    } 
+    else if (this.currentLevel === 3) {
+      this.currentQuest = {
+        npcName: "Chỉ Huy Râu Trắng",
+        npcAvatar: "dude-idle",
+        dialogueText: "Báo động khẩn cấp! Có một con quái vật mang mã số 3 vừa xổng chuồng và phá vỡ hệ thống an ninh. Mau tìm hồ sơ của nó!",
+        taskDesc: "Sử dụng lệnh WHERE để trích xuất thông tin con quái vật có MaQuai = 3 từ bảng QUAIVAT."
+      };
+    }
+    else if (this.currentLevel === 4) {
+      this.currentQuest = {
+        npcName: "Chỉ Huy Râu Trắng",
+        npcAvatar: "dude-idle",
+        dialogueText: "Đội tiên phong chuẩn bị đột kích vào Rừng Sương Mù (Khu Z1). Hãy tìm xem có con quái vật nào ở khu đó mới thức tỉnh (sau năm 2021) không!",
+        taskDesc: "Dùng WHERE kết hợp AND để tìm quái vật có MaKhuVuc = 'Z1' VÀ NgayThucTinh > '2021-01-01'."
+      };
+    }
+    else if (this.currentLevel === 5) {
+      this.currentQuest = {
+        npcName: "Chỉ Huy Râu Trắng",
+        npcAvatar: "dude-idle",
+        dialogueText: "Kẻ địch đông quá! Ta cần biết con quái vật nào lâu đời nhất (cũ nhất) để đích thân tiêu diệt nó trước.",
+        taskDesc: "Dùng ORDER BY sắp xếp NgayThucTinh tăng dần (ASC) và dùng LIMIT 1 để lấy 1 con đầu tiên."
+      };
+    }
+    else if (this.currentLevel > 5) {
+      // Khi đã qua hết 5 Level của Chương 1
+      this.currentQuest = {
+        npcName: "Chỉ Huy Râu Trắng",
+        npcAvatar: "dude-idle",
+        dialogueText: "Tuyệt vời! Cậu đã hoàn thành xuất sắc khóa huấn luyện Tân Binh. Cậu đã sẵn sàng cho Chương 2 rồi đấy!",
+        taskDesc: "CHƯƠNG 1 HOÀN THÀNH! Hãy bấm nút TỪ CHỐI (hoặc BACK) để quay về màn hình Chọn Chương."
+      };
+    }
+
+    this.showDialogue = true; // Hiện lại NPC giao nhiệm vụ mới
+  }
+
+  // ================= HÀM XỬ LÝ LÕI GAME (GỬI LỆNH) =================
   onExecute(command: string) {
     let cmd = command.trim();
     if (!cmd) return;
@@ -80,12 +160,16 @@ export class AppComponent implements OnInit {
       next: (res: any) => {
         this.isWaitingForQuery = false;
         
-        if (res.dataTable && res.dataTable.length > 0) {
+        if (res.dataTable) {
            this.quaiVatData = res.dataTable; 
         }
         
         if (res.message) {
            this.currentMessage = res.message;
+        }
+
+        if (res.message && res.message.includes('CLEARED')) {
+            this.showWinPopup = true; 
         }
 
         if (res.message && res.message.includes('ERROR')) {
@@ -104,24 +188,34 @@ export class AppComponent implements OnInit {
     });
   }
 
+  // ================= CÁC HÀM GIAO DIỆN & TIỆN ÍCH =================
+  getCharacterClass() {
+    let prefix = 'pink';
+    if (this.selectedChar === 'Owlet_Monster') prefix = 'owlet';
+    if (this.selectedChar === 'Dude_Monster') prefix = 'dude';
+    return `${prefix}-${this.charAnimState}`; 
+  }
+
+  getStaticCharacterClass() {
+    let prefix = 'pink';
+    if (this.selectedChar === 'Owlet_Monster') prefix = 'owlet';
+    if (this.selectedChar === 'Dude_Monster') prefix = 'dude';
+    return `${prefix}-idle`; 
+  }
+
   formatLog(log: string): SafeHtml {
     if (log.includes('ERROR:')) {
-      let errorLog = `<span style="color: #ff5555;">${log}</span>`;
-      return this.sanitizer.bypassSecurityTrustHtml(errorLog);
+      return this.sanitizer.bypassSecurityTrustHtml(`<span style="color: #ff5555;">${log}</span>`);
     }
-    
-    if (log.startsWith('System') || log.startsWith('>>') || log.startsWith('> Server') || log.startsWith('Dungeon') || log.startsWith('Welcome')) {
-      let sysLog = `<span style="color: #00aa00;">${log}</span>`;
-      return this.sanitizer.bypassSecurityTrustHtml(sysLog);
+    if (log.startsWith('System') || log.startsWith('>>') || log.startsWith('> Server') || log.startsWith('Dungeon')) {
+      return this.sanitizer.bypassSecurityTrustHtml(`<span style="color: #00aa00;">${log}</span>`);
     }
 
     let formattedLog = `<span style="color: #000;">${log}</span>`;
-    
     this.sqlKeywords.forEach(kw => {
       const regex = new RegExp(`\\b${kw}\\b`, 'gi');
       formattedLog = formattedLog.replace(regex, match => `<span style="color: rgb(35, 154, 233); font-weight: bold;">${match}</span>`);
     });
-
     return this.sanitizer.bypassSecurityTrustHtml(formattedLog);
   }
 
@@ -134,7 +228,6 @@ export class AppComponent implements OnInit {
     if (!lastWord) return; 
 
     const match = this.sqlKeywords.find(kw => kw.startsWith(lastWord));
-
     if (match) {
       words[words.length - 1] = match;
       inputElement.value = words.join(' ') + ' '; 

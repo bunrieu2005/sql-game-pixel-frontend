@@ -1,5 +1,15 @@
 <div class="game-container">
   
+  <div class="screen main-menu" *ngIf="gameState === 'MAIN_MENU'">
+    <h1 class="pixel-text game-title">SQL DUNGEON</h1>
+    <div class="title-sprites">
+      <div class="sprite pink-idle"></div>
+      <div class="sprite owlet-idle"></div>
+      <div class="sprite dude-idle"></div>
+    </div>
+    <button class="start-game-btn" (click)="startGame()">PLAY GAME</button>
+  </div>
+
   <div class="screen char-select" *ngIf="gameState === 'CHAR_SELECT'">
     <h1 class="pixel-text title-text">CHOOSE YOUR CHARACTER</h1>
     <div class="char-cards">
@@ -18,28 +28,79 @@
     </div>
   </div>
 
+  <div class="screen chapter-select" *ngIf="gameState === 'CHAPTER_SELECT'">
+    <h1 class="pixel-text title-text">SELECT DATABASE NODE</h1>
+    <div class="chapter-list">
+      <div class="db-node unlocked" (click)="chooseChapter(1)">
+        <div class="node-icon">💾</div>
+        <div class="node-info">
+          <h3>NODE 1: TÂN BINH (CHƯƠNG 1)</h3>
+          <p>Truy xuất dữ liệu cơ bản (SELECT, WHERE)</p>
+        </div>
+      </div>
+      <div class="db-node locked">
+        <div class="node-icon">🔒</div>
+        <div class="node-info">
+          <h3>NODE 2: THAO TÁC (CHƯƠNG 2)</h3>
+          <p>Can thiệp hệ thống (INSERT, UPDATE)</p>
+        </div>
+      </div>
+    </div>
+    <button class="back-btn" (click)="gameState = 'CHAR_SELECT'" style="margin-top: 30px;">BACK</button>
+  </div>
+
   <div class="screen level-select" *ngIf="gameState === 'LEVEL_SELECT'">
     <h1 class="pixel-text title-text">CHOOSE YOUR LEVEL</h1>
     <div class="level-list">
-      <button class="level-btn open" (click)="chooseLevel(1)">LEVEL 1: STARTUP</button>
+      <button class="level-btn open" (click)="chooseLevel(1)">LEVEL 1: MỞ PHONG ẤN</button>
       <button class="level-btn locked" disabled>LEVEL 2: LOCKED 🔒</button>
       <button class="level-btn locked" disabled>LEVEL 3: LOCKED 🔒</button>
     </div>
-    <button class="back-btn" (click)="gameState = 'CHAR_SELECT'">BACK</button>
+    <button class="back-btn" (click)="gameState = 'CHAPTER_SELECT'" style="margin-top: 30px;">BACK</button>
   </div>
 
   <div class="screen game-play" *ngIf="gameState === 'PLAYING'">
     
+    <div class="dialogue-overlay" *ngIf="showDialogue">
+      <div class="dashboard-panel dialogue-box">
+        <div class="npc-section">
+          <div class="sprite" [ngClass]="currentQuest.npcAvatar" style="transform: scale(3); margin-bottom: 20px;"></div>
+          <h4 class="pixel-text" style="font-size: 1.2em; margin: 0; color: #f2d27c;">{{ currentQuest.npcName }}</h4>
+        </div>
+        <div class="text-section">
+          <p class="typewriter-text">{{ currentQuest.dialogueText }}</p>
+          <div class="btn-group">
+            <button class="submit-btn" (click)="acceptQuest()">NHẬN NHIỆM VỤ</button>
+            <button class="back-btn" (click)="declineQuest()">TỪ CHỐI</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="dialogue-overlay" *ngIf="showWinPopup">
+      <div class="dashboard-panel win-box">
+        <h2 class="pixel-text" style="color: #44ff44; font-size: 3em;">LEVEL CLEARED!</h2>
+        <div class="reward-info">
+          <p>+ 100 EXP SQL</p>
+        </div>
+        <button class="submit-btn" (click)="nextLevel()">BÀI TIẾP THEO -></button>
+      </div>
+    </div>
+
     <div class="top-dashboard">
-      
       <div class="dashboard-panel mission-panel">
         <div class="panel-title-wrapper">
-          <h3 class="panel-title">LEVEL 1: START</h3>
+          <h3 class="panel-title">LEVEL {{ currentLevel }}: START</h3>
         </div>
         <div class="panel-content">
-          <p>The dungeon system is being initiated..</p>
-          <p class="highlight-text">Requirement: Use the most basic SQL command to retrieve all data from the QUAIVAT table.</p>
-          <div class="sprite" [ngClass]="getStaticCharacterClass()"></div>
+          <ng-container *ngIf="!showDialogue">
+            <p>Hệ thống đã sẵn sàng...</p>
+            <p class="highlight-text">YÊU CẦU: {{ currentQuest.taskDesc }}</p>
+            <div class="sprite" [ngClass]="getStaticCharacterClass()"></div>
+          </ng-container>
+          <ng-container *ngIf="showDialogue">
+            <p style="color: #777; margin-top: 50px;">[ Đang chờ nhận nhiệm vụ... ]</p>
+          </ng-container>
         </div>
       </div>
 
@@ -96,6 +157,5 @@
         <button class="submit-btn" (click)="onExecute(sqlInput.value); sqlInput.value=''">SEND COMMAND</button>
       </div>
     </div>
-
   </div>
 </div>
