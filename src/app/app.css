@@ -127,14 +127,8 @@
 .control-panel input { 
   flex-grow: 1; background: transparent; border: none; color: #fff; font-family: 'ProggyClean', monospace; font-size: 22px; outline: none; 
 }
-.main-menu { background: #1a1a1c; }
-.game-title { font-size: 6em; margin-bottom: 20px; letter-spacing: 5px; animation: float 3s ease-in-out infinite; }
-@keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-15px); } }
-.title-sprites { display: flex; gap: 30px; margin-bottom: 60px; transform: scale(1.5); }
-.start-game-btn { background-image: url('/btn_bg.png'); background-size: 100% 100%; background-color: transparent; image-rendering: pixelated; border: none; color: #fff; text-shadow: 2px 2px #4e342e; padding: 20px 50px; font-family: 'PixelFont', monospace; font-size: 30px; cursor: pointer; animation: pulse 1.5s infinite; transition: transform 0.1s; }
-.start-game-btn:active { transform: scale(0.95); }
-@keyframes pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.3); } }
-/* ================= MÀN HÌNH CHỌN CHƯƠNG ================= */
+}
+}
 .chapter-list { display: flex; flex-direction: column; gap: 20px; width: 500px; }
 .db-node { 
   display: flex; align-items: center; 
@@ -178,6 +172,497 @@
   text-align: center; width: 500px;
   animation: slideDown 0.5s ease-out;
 }
-@keyframes slideDown { 0% { transform: translateY(-100px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
-.reward-info { margin: 20px 0; border-top: 1px dashed #795548; padding-top: 10px; }
-.reward-info p { color: #f2d27c; font-family: 'PixelFont'; font-size: 20px; margin: 5px 0; }
+.screen.main-menu {
+  background-image: url('/mc_wallpaper_movie_vista_2058x1440.png') !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  image-rendering: pixelated;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Grid-line overlay for pixel-art atmosphere */
+.screen.main-menu::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(0,0,0,0.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,0.18) 1px, transparent 1px);
+  background-size: 32px 32px;
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Subtle vignette darkening at edges */
+.screen.main-menu::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0.55) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 3. Các màn hình khác (Chọn nhân vật, Chọn màn...) thì dùng nền tối cũ */
+.screen:not(.main-menu) {
+  background: #1a1a1c !important; /* Hoặc màu/ảnh nền cũ của ông */
+}
+/* ================= MÀN HÌNH CÀI ĐẶT (MINECRAFT BEDROCK STYLE) ================= */
+.settings-screen {
+  background: rgba(0, 0, 0, 0.75) !important; /* Làm tối nền phía sau */
+}
+
+.mc-settings-window {
+  width: 85%;
+  max-width: 900px;
+  height: 80vh;
+  display: flex;
+  flex-direction: column;
+  border: 4px solid #1f1f1f;
+  background: #c6c6c6;
+  font-family: 'ProggyClean', monospace;
+  box-shadow: inset -3px -3px 0 #555, inset 3px 3px 0 #fff;
+}
+
+.mc-settings-header {
+  display: flex;
+  align-items: center;
+  background: #d4d4d4;
+  border-bottom: 4px solid #1f1f1f;
+  padding: 10px 15px;
+}
+
+.mc-btn-back {
+  background: transparent;
+  border: none;
+  font-family: 'ProggyClean', monospace;
+  font-size: 26px;
+  color: #333;
+  cursor: pointer;
+  padding: 5px 10px;
+}
+.mc-btn-back:hover { color: #000; background: #bdbdbd; }
+
+.mc-settings-title {
+  flex-grow: 1;
+  text-align: center;
+  font-size: 24px;
+  color: #333;
+  padding-right: 100px; /* Cân bằng header */
+}
+
+.mc-settings-body {
+  display: flex;
+  flex-grow: 1;
+  overflow: hidden;
+}
+
+/* Cột trái */
+.mc-settings-sidebar {
+  width: 35%;
+  background: #d4d4d4;
+  border-right: 4px solid #1f1f1f;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+.mc-tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid #a0a0a0;
+  padding: 15px 20px;
+  text-align: left;
+  font-family: 'ProggyClean', monospace;
+  font-size: 22px;
+  color: #333;
+  cursor: pointer;
+}
+.mc-tab-btn:hover { background: #c0c0c0; }
+.mc-tab-btn.active {
+  background: #a0a0a0;
+  box-shadow: inset 4px 0 0 #4a7c23; /* Vạch xanh lá đánh dấu tab đang chọn */
+  font-weight: bold;
+}
+
+/* Cột phải */
+.mc-settings-content {
+  width: 65%;
+  background: #404040;
+  padding: 20px;
+  overflow-y: auto;
+  color: #fff;
+}
+
+.mc-pack-header {
+  background: #c6c6c6;
+  color: #333;
+  padding: 10px 15px;
+  border: 2px solid #1f1f1f;
+  font-size: 20px;
+  font-weight: bold;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 15px;
+  box-shadow: inset -2px -2px 0 #888, inset 2px 2px 0 #fff;
+}
+
+.mc-pack-card {
+  background: #5c5c5c;
+  border: 2px solid #1f1f1f;
+  padding: 15px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 5px;
+  box-shadow: inset -2px -2px 0 #333, inset 2px 2px 0 #888;
+}
+
+.mc-pack-icon {
+  font-size: 40px;
+  background: #777;
+  padding: 10px;
+  border: 2px solid #1f1f1f;
+}
+
+.mc-pack-info h4 { margin: 0 0 5px 0; font-size: 22px; color: #fff; }
+.mc-pack-desc { margin: 0; font-size: 16px; color: #a0a0a0; line-height: 1.4; }
+
+.mc-btn-activate {
+  width: 100%;
+  background: #c6c6c6;
+  border: 2px solid #1f1f1f;
+  padding: 12px;
+  font-family: 'ProggyClean', monospace;
+  font-size: 22px;
+  color: #333;
+  cursor: pointer;
+  margin-bottom: 20px;
+  box-shadow: inset -3px -3px 0 #888, inset 3px 3px 0 #fff;
+}
+.mc-btn-activate:active {
+  box-shadow: inset 3px 3px 0 #888, inset -3px -3px 0 #fff;
+}
+/* ================= POPUP LỜI NÓI ĐẦU (INTRO) ================= */
+.mc-intro-window {
+  height: auto;
+  max-width: 800px;
+}
+
+.mc-intro-body {
+  display: flex;
+  background: #111; /* Nền đen giống trong ảnh Minecraft */
+  margin: 15px;
+  border: 4px solid #1f1f1f;
+  height: 350px;
+  box-shadow: inset 3px 3px 0 #000;
+}
+
+.mc-intro-left {
+  width: 50%;
+  border-right: 4px solid #1f1f1f;
+  background: #000;
+}
+
+.mc-intro-left img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+.mc-intro-right {
+  width: 50%;
+  padding: 20px;
+  color: #fff;
+  font-family: 'ProggyClean', monospace;
+  font-size: 20px;
+  line-height: 1.5;
+  overflow-y: auto;
+}
+
+.mc-intro-footer {
+  padding: 0 15px 20px 15px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 15px;
+}
+
+.mc-checkbox {
+  font-family: 'ProggyClean', monospace;
+  font-size: 20px;
+  color: #333;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.mc-checkbox input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  accent-color: #5c5c5c;
+  cursor: pointer;
+}
+
+.mc-btn-close-intro {
+  width: 50%;
+  margin-bottom: 0;
+  background: #d4d4d4;
+}
+.mc-btn-close-intro:hover {
+  background: #e0e0e0;
+}
+
+/* ================= UPGRADED MAIN MENU ================= */
+
+/* --- Corner badges --- */
+.mc-corner-badge {
+  position: absolute;
+  top: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border: 3px solid #1f1f1f;
+  background: #8b8b8b;
+  color: #404040;
+  font-family: 'PixelFont', monospace;
+  font-size: 13px;
+  font-weight: bold;
+  text-shadow: 1px 1px #fff;
+  cursor: pointer;
+  box-shadow: inset -2px -2px 0 #373737, inset 2px 2px 0 #c6c6c6;
+  z-index: 20;
+  user-select: none;
+  transition: background 0.15s;
+}
+.mc-corner-badge:hover  { background: #9e9e9e; }
+.mc-corner-badge:active { background: #7b7b7b; box-shadow: inset 2px 2px 0 #373737, inset -2px -2px 0 #c6c6c6; }
+.mc-corner-badge--realms { left: 16px; }
+.mc-corner-badge--demo   { right: 16px; }
+.mc-globe { font-size: 14px; }
+
+/* --- Torch animations --- */
+.mc-torch {
+  position: absolute;
+  bottom: 0;
+  width: 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  z-index: 10;
+  pointer-events: none;
+}
+.mc-torch--left  { left: 80px; }
+.mc-torch--right { right: 80px; }
+
+.mc-torch-flame {
+  width: 14px;
+  height: 22px;
+  background: radial-gradient(ellipse at 50% 80%, #fff700 0%, #ff9900 40%, #ff4400 70%, transparent 100%);
+  border-radius: 50% 50% 40% 40%;
+  animation: torchFlicker 0.35s ease-in-out infinite alternate;
+  filter: blur(1px);
+  box-shadow: 0 0 12px 6px rgba(255, 120, 0, 0.5), 0 0 30px 10px rgba(255, 60, 0, 0.2);
+}
+@keyframes torchFlicker {
+  0%   { transform: scaleX(1)   scaleY(1);    opacity: 0.9; }
+  25%  { transform: scaleX(0.85) scaleY(1.08); opacity: 1;   }
+  50%  { transform: scaleX(1.1)  scaleY(0.95); opacity: 0.85;}
+  75%  { transform: scaleX(0.9)  scaleY(1.05); opacity: 0.95;}
+  100% { transform: scaleX(1.05) scaleY(0.98); opacity: 0.88;}
+}
+
+.mc-torch-stick {
+  width: 6px;
+  height: 80px;
+  background: linear-gradient(to bottom, #6b3f1f, #3d1f0a);
+  border: 1px solid #2a1005;
+  border-top: none;
+  border-radius: 0 0 2px 2px;
+  margin-top: -2px;
+  box-shadow: 2px 0 4px rgba(0,0,0,0.4);
+}
+
+/* --- Floating ambient particles --- */
+.mc-particles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  overflow: hidden;
+}
+.mc-particle {
+  position: absolute;
+  color: rgba(255, 220, 100, 0.7);
+  font-size: 12px;
+  animation: particleFloat linear infinite;
+}
+.mc-particle--1 { left: 12%; top: 80%; animation-duration: 8s;  animation-delay: 0s;    font-size: 10px; }
+.mc-particle--2 { left: 25%; top: 90%; animation-duration: 11s; animation-delay: 2s;   font-size: 8px;  }
+.mc-particle--3 { left: 42%; top: 75%; animation-duration: 9s;  animation-delay: 1s;   font-size: 11px; }
+.mc-particle--4 { left: 60%; top: 85%; animation-duration: 13s; animation-delay: 4s;   font-size: 9px;  }
+.mc-particle--5 { left: 78%; top: 78%; animation-duration: 10s; animation-delay: 3s;   font-size: 13px; }
+.mc-particle--6 { left: 88%; top: 92%; animation-duration: 7s;  animation-delay: 5s;   font-size: 8px;  }
+
+@keyframes particleFloat {
+  0%   { transform: translateY(0)   rotate(0deg);   opacity: 0;   }
+  10%  { opacity: 0.8; }
+  80%  { opacity: 0.5; }
+  100% { transform: translateY(-110vh) rotate(360deg); opacity: 0; }
+}
+
+/* --- Title block --- */
+.mc-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: 'PixelFont', monospace !important;
+  font-size: 8em !important;
+  letter-spacing: 8px;
+  color: #ffaa00 !important;
+  text-shadow:
+    5px 5px 0 #7f5303,
+    -1px -1px 0 #c6a000,
+    1px -1px 0 #c6a000,
+    -1px 1px 0 #c6a000 !important;
+  margin-bottom: 16px;
+  margin-top: -20px;
+  position: relative;
+  z-index: 5;
+  animation: titleBob 4s ease-in-out infinite;
+  /* Glow behind title */
+  filter: drop-shadow(0 0 20px rgba(255, 170, 0, 0.4));
+}
+@keyframes titleBob {
+  0%, 100% { transform: translateY(0);    filter: drop-shadow(0 0 20px rgba(255,170,0,0.4)); }
+  50%       { transform: translateY(-12px); filter: drop-shadow(0 0 35px rgba(255,170,0,0.7)); }
+}
+
+.mc-title-sub {
+  font-size: 0.35em !important;
+  letter-spacing: 14px;
+  color: #f0f0f0 !important;
+  text-shadow: 2px 2px 0 #555 !important;
+  margin-bottom: -8px;
+  display: block;
+  animation: none;
+}
+
+.mc-title-tagline {
+  font-size: 0.18em !important;
+  letter-spacing: 3px;
+  color: #aaa !important;
+  text-shadow: 1px 1px 0 #333 !important;
+  margin-top: 4px;
+  display: block;
+  font-style: italic;
+  animation: none;
+}
+
+/* --- Menu stack --- */
+.mc-menu-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 400px;
+  gap: 10px;
+  position: relative;
+  z-index: 5;
+  margin-top: 8px;
+}
+
+/* --- Buttons --- */
+.mc-btn {
+  width: 100%;
+  border: 2px solid #000;
+  cursor: pointer;
+  font-family: 'PixelFont', monospace;
+  font-size: 22px;
+  padding: 14px 24px;
+  text-align: center;
+  letter-spacing: 1px;
+  position: relative;
+  box-shadow: inset -3px -3px 0 rgba(0,0,0,0.5), inset 3px 3px 0 rgba(255,255,255,0.5);
+  transition: filter 0.12s, transform 0.1s, box-shadow 0.12s;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.mc-btn--play {
+  background: #3c8527;
+  color: #fff;
+  text-shadow: 2px 2px #1e4513;
+  font-size: 26px;
+  padding: 18px 24px;
+  animation: playBtnPulse 2s ease-in-out infinite;
+}
+@keyframes playBtnPulse {
+  0%, 100% { box-shadow: inset -3px -3px 0 rgba(0,0,0,0.5), inset 3px 3px 0 rgba(255,255,255,0.5), 0 0 0 0 rgba(60,133,39,0); }
+  50%       { box-shadow: inset -3px -3px 0 rgba(0,0,0,0.5), inset 3px 3px 0 rgba(255,255,255,0.5), 0 0 18px 6px rgba(60,133,39,0.4); }
+}
+.mc-btn--play:hover {
+  filter: brightness(1.2);
+  animation: none;
+  box-shadow: inset -3px -3px 0 rgba(0,0,0,0.5), inset 3px 3px 0 rgba(255,255,255,0.5), 0 0 22px 8px rgba(60,133,39,0.5);
+}
+.mc-btn--play:active {
+  transform: translateY(2px);
+  box-shadow: inset 3px 3px 0 rgba(0,0,0,0.5), inset -3px -3px 0 rgba(255,255,255,0.5);
+  animation: none;
+}
+
+.mc-btn--gray {
+  background: #c6c6c6;
+  color: #222;
+  text-shadow: 1px 1px #fff;
+}
+.mc-btn--gray:hover {
+  background: #d4d4d4;
+  filter: brightness(1.05);
+  box-shadow: inset -3px -3px 0 rgba(0,0,0,0.5), inset 3px 3px 0 rgba(255,255,255,0.5), 0 4px 0 #888, 0 0 14px 4px rgba(255,255,255,0.1);
+  transform: translateY(-2px);
+}
+.mc-btn--gray:active {
+  transform: translateY(2px);
+  box-shadow: inset 3px 3px 0 rgba(0,0,0,0.5), inset -3px -3px 0 rgba(255,255,255,0.5);
+}
+
+.mc-btn-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+/* --- Footer --- */
+.mc-footer {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  z-index: 10;
+}
+.mc-version {
+  font-family: 'PixelFont', monospace;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.5);
+  text-shadow: 1px 1px #000;
+  letter-spacing: 2px;
+}
+.mc-copyright {
+  font-family: 'PixelFont', monospace;
+  font-size: 12px;
+  color: rgba(200, 200, 200, 0.35);
+  text-shadow: 1px 1px #000;
+  letter-spacing: 1px;
+}

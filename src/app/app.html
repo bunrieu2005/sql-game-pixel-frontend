@@ -1,15 +1,95 @@
 <div class="game-container">
   
   <div class="screen main-menu" *ngIf="gameState === 'MAIN_MENU'">
-    <h1 class="pixel-text game-title">SQL DUNGEON</h1>
-    <div class="title-sprites">
-      <div class="sprite pink-idle"></div>
-      <div class="sprite owlet-idle"></div>
-      <div class="sprite dude-idle"></div>
-    </div>
-    <button class="start-game-btn" (click)="startGame()">PLAY GAME</button>
-  </div>
 
+    <!-- Corner badges -->
+    <div class="mc-corner-badge mc-corner-badge--realms">
+      <span class="mc-globe">&#127760;</span>
+      <span>Realms</span>
+    </div>
+    <div class="mc-corner-badge mc-corner-badge--demo">
+      <span>Demo</span>
+    </div>
+
+    <!-- Animated torch left -->
+    <div class="mc-torch mc-torch--left">
+      <div class="mc-torch-flame"></div>
+      <div class="mc-torch-stick"></div>
+    </div>
+
+    <!-- Animated torch right -->
+    <div class="mc-torch mc-torch--right">
+      <div class="mc-torch-flame"></div>
+      <div class="mc-torch-stick"></div>
+    </div>
+
+    <!-- Floating particles -->
+    <div class="mc-particles" aria-hidden="true">
+      <span class="mc-particle mc-particle--1">&#10022;</span>
+      <span class="mc-particle mc-particle--2">&#10022;</span>
+      <span class="mc-particle mc-particle--3">&#10022;</span>
+      <span class="mc-particle mc-particle--4">&#10038;</span>
+      <span class="mc-particle mc-particle--5">&#10038;</span>
+      <span class="mc-particle mc-particle--6">&#10022;</span>
+    </div>
+
+    <h1 class="mc-title">
+      <span class="mc-title-sub">THE</span>
+      SQL DUNGEON
+      <span class="mc-title-tagline">Master the Query. Slay the Bug.</span>
+    </h1>
+
+    <div class="mc-menu-stack">
+      <button class="mc-btn mc-btn--play" (click)="startGame()">
+        <span class="mc-btn-icon">&#9654;</span> CHƠI NGAY
+      </button>
+      <button class="mc-btn mc-btn--gray">
+        <span class="mc-btn-icon">&#9733;</span> BẢNG XẾP HẠNG
+      </button>
+      <button class="mc-btn mc-btn--gray" (click)="openSettings()">
+        <span class="mc-btn-icon">&#9881;</span> CÀI ĐẶT
+      </button>
+      <button class="mc-btn mc-btn--gray" (click)="openIntro()">
+        <span class="mc-btn-icon">&#8505;</span> LỜI NÓI ĐẦU
+      </button>
+    </div>
+
+    <div class="mc-footer">
+      <span class="mc-version">v1.0.0</span>
+      <span class="mc-copyright">SQL Dungeon &copy; 2026</span>
+    </div>
+  </div>
+  <div class="dialogue-overlay" *ngIf="showIntro && gameState === 'MAIN_MENU'">
+    <div class="mc-settings-window mc-intro-window">
+      
+      <div class="mc-settings-header" style="justify-content: space-between;">
+        <div style="width: 30px;"></div> <div class="mc-settings-title" style="padding: 0;">Giới thiệu trò chơi</div>
+        <button class="mc-btn-back" style="font-size: 24px;" (click)="closeIntro()">X</button>
+      </div>
+
+      <div class="mc-intro-body">
+        <div class="mc-intro-left">
+          <img src="/mc_wallpaper_movie_vista_2058x1440.png" alt="Demo Game">
+        </div>
+        
+        <div class="mc-intro-right">
+          <p style="color: #44ff44; margin-top: 0;">Chào mừng đến với SQL Dungeon!</p>
+          <p>Trò chơi này sẽ đưa bạn vào một hầm ngục tăm tối, nơi bạn phải đối mặt với những con quái vật dữ dằn.</p>
+          <p>Vũ khí duy nhất của bạn chính là kiến thức về Cơ sở dữ liệu. Hãy sử dụng các câu lệnh SQL (SELECT, WHERE, ORDER BY...) để điều tra điểm yếu và tiêu diệt chúng.</p>
+          <p>Bạn đã sẵn sàng để trở thành Master SQL chưa?</p>
+        </div>
+      </div>
+
+      <div class="mc-intro-footer">
+        <label class="mc-checkbox">
+          <input type="checkbox" checked>
+          <span>Đã hiểu luật chơi</span>
+        </label>
+        <button class="mc-btn-activate mc-btn-close-intro" (click)="closeIntro()">Đóng và chơi</button>
+      </div>
+
+    </div>
+  </div>
   <div class="screen char-select" *ngIf="gameState === 'CHAR_SELECT'">
     <h1 class="pixel-text title-text">CHOOSE YOUR CHARACTER</h1>
     <div class="char-cards">
@@ -158,4 +238,48 @@
       </div>
     </div>
   </div>
+
+  <div class="screen settings-screen" *ngIf="gameState === 'SETTINGS'">
+    <div class="mc-settings-window">
+      
+      <div class="mc-settings-header">
+        <button class="mc-btn-back" (click)="closeSettings()"> &lt; Settings </button>
+        <div class="mc-settings-title">Global Resources</div>
+      </div>
+  
+      <div class="mc-settings-body">
+        
+        <div class="mc-settings-sidebar">
+          <button class="mc-tab-btn" [class.active]="activeSettingsTab === 'account'" (click)="activeSettingsTab = 'account'">📦 Account</button>
+          <button class="mc-tab-btn" [class.active]="activeSettingsTab === 'video'" (click)="activeSettingsTab = 'video'">💻 Video</button>
+          <button class="mc-tab-btn" [class.active]="activeSettingsTab === 'audio'" (click)="activeSettingsTab = 'audio'">🔊 Audio</button>
+          <button class="mc-tab-btn" [class.active]="activeSettingsTab === 'global_resources'" (click)="activeSettingsTab = 'global_resources'">🌍 Global Resources</button>
+          <button class="mc-tab-btn" [class.active]="activeSettingsTab === 'language'" (click)="activeSettingsTab = 'language'">🌐 Language</button>
+        </div>
+  
+        <div class="mc-settings-content">
+          <div *ngIf="activeSettingsTab === 'global_resources'">
+            <div class="mc-pack-header">ACTIVE <span class="mc-badge">1 +</span></div>
+            <div class="mc-pack-header">MY PACKS <span class="mc-badge">1 -</span></div>
+            
+            <div class="mc-pack-card">
+              <div class="mc-pack-icon">🌍</div>
+              <div class="mc-pack-info">
+                <h4>Vietnamese Language</h4>
+                <p class="mc-pack-desc">Vietnamese by Intern</p>
+                <p class="mc-pack-desc">Dành cho SQL Dungeon</p>
+              </div>
+            </div>
+            <button class="mc-btn-activate">Activate</button>
+          </div>
+  
+          <div *ngIf="activeSettingsTab !== 'global_resources'" style="text-align: center; color: #a0a0a0; margin-top: 50px;">
+            (Tính năng tượng trưng)
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+
 </div>

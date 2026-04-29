@@ -17,8 +17,28 @@ export class AppComponent implements OnInit {
     private gameService: GameEngineService
   ) {}
 
+  activeSettingsTab: string = 'global_resources';
+
+  openSettings() {
+    this.gameState = 'SETTINGS';
+  }
+  
+  closeSettings() {
+    this.gameState = 'MAIN_MENU';
+  }
+  // ================= QUẢN LÝ POPUP GIỚI THIỆU =================
+  showIntro: boolean = true; // Để true để vừa mở web là hiện luôn
+
+  openIntro() {
+    this.showIntro = true;
+  }
+
+  closeIntro() {
+    this.showIntro = false;
+  }
+
   // ================= 1. QUẢN LÝ LUỒNG MÀN HÌNH =================
-  gameState: 'MAIN_MENU' | 'CHAR_SELECT' | 'CHAPTER_SELECT' | 'LEVEL_SELECT' | 'PLAYING' = 'MAIN_MENU';
+  gameState: 'MAIN_MENU' | 'CHAR_SELECT' | 'CHAPTER_SELECT' | 'LEVEL_SELECT' | 'PLAYING' | 'SETTINGS' = 'MAIN_MENU';
   
   selectedChar: string = '';
   selectedChapter: number = 1;
@@ -36,7 +56,7 @@ export class AppComponent implements OnInit {
   };
 
   // ================= 3. QUẢN LÝ DATA & NHÂN VẬT =================
-  charAnimState: 'idle' | 'run' | 'hurt' = 'idle'; 
+  charAnimState: 'idle' | 'run' | 'hurt' = 'idle';
   isWaitingForQuery: boolean = true;
   quaiVatData: any[] = [];
   currentMessage: string = "Dungeon OS initialized.. Ready for commands!";
@@ -94,7 +114,7 @@ export class AppComponent implements OnInit {
     this.gameState = 'CHAPTER_SELECT'; 
   }
 
-nextLevel() {
+  nextLevel() {
     this.showWinPopup = false;
     this.currentLevel++; 
     this.quaiVatData = []; 
@@ -135,7 +155,6 @@ nextLevel() {
       };
     }
     else if (this.currentLevel > 5) {
-      // Khi đã qua hết 5 Level của Chương 1
       this.currentQuest = {
         npcName: "Chỉ Huy Râu Trắng",
         npcAvatar: "dude-idle",
@@ -144,7 +163,7 @@ nextLevel() {
       };
     }
 
-    this.showDialogue = true; // Hiện lại NPC giao nhiệm vụ mới
+    this.showDialogue = true; 
   }
 
   // ================= HÀM XỬ LÝ LÕI GAME (GỬI LỆNH) =================
