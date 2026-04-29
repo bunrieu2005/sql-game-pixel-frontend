@@ -14,6 +14,14 @@ export class GameEngineService {
     return this.http.post(`${this.apiUrl}/start`, {}, { responseType: 'text' });
   }
 
+  startChapter(chapter: number): Observable<any> {
+    return this.http.post(`${this.apiUrl}/start-chapter`, { chapter }, { responseType: 'text' });
+  }
+
+  getGameState(): Observable<any> {
+    return this.http.get(`${this.apiUrl}/state`);
+  }
+
   executeSql(query: string): Observable<any> {
     return this.http.post(`${this.apiUrl}/execute`, { query: query });
   }

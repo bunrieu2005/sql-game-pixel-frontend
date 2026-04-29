@@ -91,52 +91,312 @@
     </div>
   </div>
   <div class="screen char-select" *ngIf="gameState === 'CHAR_SELECT'">
-    <h1 class="pixel-text title-text">CHOOSE YOUR CHARACTER</h1>
-    <div class="char-cards">
-      <div class="card" (click)="chooseCharacter('Pink_Monster')">
-        <div class="sprite pink-idle"></div>
-        <h3>Pink Monster</h3>
+
+    <!-- Back button top-left -->
+    <button class="mc-btn-back mc-btn-back--char" (click)="gameState = 'MAIN_MENU'">
+      &lt; QUAY LẠI
+    </button>
+
+    <!-- Header title -->
+    <h1 class="pixel-text title-text char-select-title">CHỌN NHÂN VẬT</h1>
+
+    <div class="char-split-container">
+
+      <!-- LEFT: Character list -->
+      <div class="char-list-panel">
+        <div class="char-list-label">DANH SÁCH NHÂN VẬT</div>
+        <div class="char-list">
+          <div
+            *ngFor="let char of characters"
+            class="char-list-item"
+            [class.active]="hoveredChar === char.id || selectedChar === char.id"
+            (mouseenter)="hoveredChar = char.id"
+            (mouseleave)="hoveredChar = null"
+            (click)="chooseCharacter(char.id)">
+            <div class="sprite" [ngClass]="char.id + '-idle'" style="transform: scale(2);"></div>
+            <div class="char-list-info">
+              <span class="char-list-name">{{ char.displayName }}</span>
+              <span class="char-list-class">{{ char.classLabel }}</span>
+            </div>
+            <div class="char-list-arrow">&#9654;</div>
+          </div>
+        </div>
       </div>
-      <div class="card" (click)="chooseCharacter('Owlet_Monster')">
-        <div class="sprite owlet-idle"></div>
-        <h3>Owlet Monster</h3>
+
+      <!-- RIGHT: Character preview (always shows selected/hovered or first) -->
+      <div class="char-preview-panel">
+        <div class="char-preview-inner" *ngIf="previewChar">
+          <!-- Character sprite large -->
+          <div class="char-preview-sprite-wrap">
+            <div class="sprite" [ngClass]="previewChar.id + '-idle'" style="transform: scale(5);"></div>
+            <div class="char-preview-glow" [style.background]="previewChar.glowColor"></div>
+          </div>
+
+          <!-- Character name -->
+          <h2 class="char-preview-name" [style.color]="previewChar.glowColor">{{ previewChar.displayName }}</h2>
+          <div class="char-preview-class-label">{{ previewChar.classLabel }}</div>
+
+          <!-- Stats bars -->
+          <div class="char-stats">
+            <div class="stat-row">
+              <div class="stat-label">
+                <span class="stat-icon">⚔️</span>
+                <span>TẤN CÔNG</span>
+              </div>
+              <div class="stat-bar-bg">
+                <div class="stat-bar-fill stat-bar--atk" [style.width.%]="previewChar.stats.atk"></div>
+              </div>
+              <span class="stat-value">{{ previewChar.stats.atk }}</span>
+            </div>
+            <div class="stat-row">
+              <div class="stat-label">
+                <span class="stat-icon">🛡️</span>
+                <span>PHÒNG THỦ</span>
+              </div>
+              <div class="stat-bar-bg">
+                <div class="stat-bar-fill stat-bar--def" [style.width.%]="previewChar.stats.def"></div>
+              </div>
+              <span class="stat-value">{{ previewChar.stats.def }}</span>
+            </div>
+            <div class="stat-row">
+              <div class="stat-label">
+                <span class="stat-icon">💨</span>
+                <span>TỐC ĐỘ</span>
+              </div>
+              <div class="stat-bar-bg">
+                <div class="stat-bar-fill stat-bar--spd" [style.width.%]="previewChar.stats.spd"></div>
+              </div>
+              <span class="stat-value">{{ previewChar.stats.spd }}</span>
+            </div>
+            <div class="stat-row">
+              <div class="stat-label">
+                <span class="stat-icon">🧠</span>
+                <span>TRÍ TUỆ</span>
+              </div>
+              <div class="stat-bar-bg">
+                <div class="stat-bar-fill stat-bar--int" [style.width.%]="previewChar.stats.int"></div>
+              </div>
+              <span class="stat-value">{{ previewChar.stats.int }}</span>
+            </div>
+          </div>
+
+          <!-- Lore text -->
+          <div class="char-lore">{{ previewChar.lore }}</div>
+
+          <!-- Select button -->
+          <button class="mc-btn-select" (click)="chooseCharacter(previewChar.id)">
+            <span>&#10003;</span> CHỌN NHÂN VẬT NÀY
+          </button>
+        </div>
       </div>
-      <div class="card" (click)="chooseCharacter('Dude_Monster')">
-        <div class="sprite dude-idle"></div>
-        <h3>Dude Monster</h3>
-      </div>
+
     </div>
   </div>
 
   <div class="screen chapter-select" *ngIf="gameState === 'CHAPTER_SELECT'">
-    <h1 class="pixel-text title-text">SELECT DATABASE NODE</h1>
-    <div class="chapter-list">
-      <div class="db-node unlocked" (click)="chooseChapter(1)">
-        <div class="node-icon">💾</div>
-        <div class="node-info">
-          <h3>NODE 1: TÂN BINH (CHƯƠNG 1)</h3>
-          <p>Truy xuất dữ liệu cơ bản (SELECT, WHERE)</p>
+
+    <button class="mc-btn-back mc-btn-back--char" (click)="gameState = 'CHAR_SELECT'">
+      &lt; QUAY LẠI
+    </button>
+
+    <h1 class="pixel-text title-text quest-board-title">BẢNG NHIỆM VỤ</h1>
+    <div class="quest-board-subtitle">Chọn chương để bắt đầu huấn luyện SQL</div>
+
+    <div class="quest-board-grid">
+      <div
+        *ngFor="let ch of chapters"
+        class="quest-card"
+        [class.locked]="!ch.unlocked"
+        [class.hoverable]="ch.unlocked"
+        (click)="ch.unlocked && chooseChapter(ch.id)">
+
+        <!-- Lock overlay -->
+        <div class="quest-lock-overlay" *ngIf="!ch.unlocked">
+          <span class="quest-lock-icon">🔒</span>
+          <span class="quest-lock-text">CHƯA MỞ KHÓA</span>
         </div>
-      </div>
-      <div class="db-node locked">
-        <div class="node-icon">🔒</div>
-        <div class="node-info">
-          <h3>NODE 2: THAO TÁC (CHƯƠNG 2)</h3>
-          <p>Can thiệp hệ thống (INSERT, UPDATE)</p>
+
+        <!-- Card header with chapter color -->
+        <div class="quest-card-header" [style.background]="ch.colorGradient">
+          <span class="quest-card-icon">{{ ch.icon }}</span>
+          <div class="quest-card-title-group">
+            <span class="quest-card-chapter">CHƯƠNG {{ ch.id }}</span>
+            <span class="quest-card-name">{{ ch.name }}</span>
+          </div>
         </div>
+
+        <!-- Difficulty stars -->
+        <div class="quest-card-difficulty">
+          <span
+            *ngFor="let s of [].constructor(3)"
+            class="quest-star"
+            [class.filled]="s < ch.difficulty">⭐</span>
+        </div>
+
+        <!-- SQL keywords -->
+        <div class="quest-card-keywords">
+          <span class="quest-keyword" *ngFor="let kw of ch.keywords">{{ kw }}</span>
+        </div>
+
+        <!-- Progress bar -->
+        <div class="quest-card-progress">
+          <div class="quest-progress-label">
+            <span>Tiến độ</span>
+            <span>{{ ch.completedLevels }}/{{ ch.totalLevels }} bài</span>
+          </div>
+          <div class="quest-progress-bar-bg">
+            <div class="quest-progress-bar-fill" [style.width.%]="(ch.completedLevels / ch.totalLevels) * 100"></div>
+          </div>
+        </div>
+
+        <!-- Quest description -->
+        <p class="quest-card-desc">{{ ch.description }}</p>
+
+        <!-- Enter button -->
+        <button class="quest-enter-btn" *ngIf="ch.unlocked">
+          VÀO CHƯƠNG &#9654;
+        </button>
       </div>
     </div>
-    <button class="back-btn" (click)="gameState = 'CHAR_SELECT'" style="margin-top: 30px;">BACK</button>
+
+    <!-- Legend -->
+    <div class="quest-legend">
+      <span class="legend-item"><span class="legend-star filled">⭐</span> Dễ</span>
+      <span class="legend-item"><span class="legend-star filled">⭐</span><span class="legend-star filled">⭐</span> Trung bình</span>
+      <span class="legend-item"><span class="legend-star filled">⭐</span><span class="legend-star filled">⭐</span><span class="legend-star filled">⭐</span> Khó</span>
+      <span class="legend-sep">|</span>
+      <span class="legend-item">🔓 Đã mở khóa</span>
+      <span class="legend-item">🔒 Khóa</span>
+    </div>
   </div>
 
-  <div class="screen level-select" *ngIf="gameState === 'LEVEL_SELECT'">
-    <h1 class="pixel-text title-text">CHOOSE YOUR LEVEL</h1>
-    <div class="level-list">
-      <button class="level-btn open" (click)="chooseLevel(1)">LEVEL 1: MỞ PHONG ẤN</button>
-      <button class="level-btn locked" disabled>LEVEL 2: LOCKED 🔒</button>
-      <button class="level-btn locked" disabled>LEVEL 3: LOCKED 🔒</button>
+  <div class="screen level-select dungeon-descent" *ngIf="gameState === 'LEVEL_SELECT'">
+
+    <!-- Ambient dungeon particles -->
+    <div class="dungeon-particles" aria-hidden="true">
+      <span *ngFor="let p of [1,2,3,4,5,6,7,8,9,10,11,12]" class="dust-particle"></span>
     </div>
-    <button class="back-btn" (click)="gameState = 'CHAPTER_SELECT'" style="margin-top: 30px;">BACK</button>
+
+    <!-- Depth meter sidebar -->
+    <div class="depth-meter">
+      <div class="depth-meter-label">DUNGEON<br>DEPTH</div>
+      <div class="depth-meter-bar">
+        <div class="depth-meter-fill" [style.height.%]="(getLevelDepth()) + '%'"></div>
+      </div>
+      <div class="depth-meter-floor-label">{{ selectedChapter }}/6</div>
+    </div>
+
+    <!-- Back button -->
+    <button class="mc-btn-back mc-btn-back--chapter" (click)="gameState = 'CHAPTER_SELECT'">
+      &lt; BẢNG NHIỆM VỤ
+    </button>
+
+    <!-- Chapter title -->
+    <div class="dungeon-chapter-title">
+      <span class="dungeon-chapter-badge">CHƯƠNG {{ selectedChapter }}</span>
+      <h1 class="pixel-text dungeon-title">{{ currentChapterName }}</h1>
+    </div>
+
+    <!-- Floor list -->
+    <div class="dungeon-floors">
+      <div
+        *ngFor="let lvl of currentChapterLevels; let i = index; let last = last"
+        class="dungeon-floor"
+        [class.floor-done]="lvl.id < currentLevel"
+        [class.floor-current]="lvl.id === currentLevel"
+        [class.floor-locked]="lvl.id > currentLevel"
+        [style.--floor-scale]="1 - (i * 0.03)"
+        (click)="lvl.id <= currentLevel && chooseLevel(lvl.id)">
+
+        <!-- Floor connector (not on last) -->
+        <div class="floor-connector" *ngIf="!last">
+          <div class="connector-line" [class.connector-done]="lvl.id < currentLevel"></div>
+          <div class="connector-gem" [class.gem-done]="lvl.id < currentLevel">◆</div>
+        </div>
+
+        <!-- Floor card -->
+        <div class="floor-card" [style.--accent]="lvl.color">
+
+          <!-- Torch flames (current floor only) -->
+          <div class="torch-group" *ngIf="lvl.id === currentLevel" aria-hidden="true">
+            <div class="torch torch-left">
+              <div class="torch-body"></div>
+              <div class="flame flame-1"></div>
+              <div class="flame flame-2"></div>
+              <div class="flame flame-3"></div>
+            </div>
+            <div class="torch torch-right">
+              <div class="torch-body"></div>
+              <div class="flame flame-1"></div>
+              <div class="flame flame-2"></div>
+              <div class="flame flame-3"></div>
+            </div>
+          </div>
+
+          <!-- Floor header row -->
+          <div class="floor-header">
+            <div class="floor-number">
+              <span class="floor-label">FLOOR</span>
+              <span class="floor-num">{{ lvl.id }}</span>
+            </div>
+            <div class="floor-status-icons">
+              <!-- Done -->
+              <span *ngIf="lvl.id < currentLevel" class="status-done">✓</span>
+              <!-- Current -->
+              <span *ngIf="lvl.id === currentLevel" class="status-current">
+                <span class="pulse-ring"></span>🔥
+              </span>
+              <!-- Locked -->
+              <span *ngIf="lvl.id > currentLevel" class="status-locked">🔒</span>
+            </div>
+            <div class="floor-name-tag">
+              <span class="floor-quest-name">{{ lvl.name }}</span>
+              <span class="floor-kw-tag" [style.color]="lvl.color" [style.border-color]="lvl.color + '55'">{{ lvl.keyword }}</span>
+            </div>
+          </div>
+
+          <!-- SQL Blueprint -->
+          <div class="floor-sql-blueprint" [class.blueprint-done]="lvl.id < currentLevel">
+            <div class="sql-line-number">{{ lvl.id }}</div>
+            <div class="sql-code">
+              <span class="sql-kw">SELECT</span>
+              <span class="sql-blank">{{ lvl.sqlTemplate.split('SELECT')[1] }}</span>
+            </div>
+          </div>
+
+          <!-- Lore snippet -->
+          <div class="floor-lore" *ngIf="lvl.id === currentLevel">
+            <span class="lore-quote">{{ lvl.lore }}</span>
+          </div>
+
+          <!-- Action -->
+          <div class="floor-action">
+            <button
+              *ngIf="lvl.id === currentLevel"
+              class="floor-descend-btn"
+              (click)="chooseLevel(lvl.id); $event.stopPropagation()">
+              DESCEND &#9660;
+            </button>
+            <span *ngIf="lvl.id < currentLevel" class="floor-done-label">✓ HOÀN THÀNH</span>
+            <span *ngIf="lvl.id > currentLevel" class="floor-locked-label">CẦN HOÀN THÀNH FLOOR {{ lvl.id - 1 }}</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- Dungeon stats bar -->
+    <div class="dungeon-stats">
+      <span class="dungeon-stat">
+        <span class="stat-icon">🏆</span>
+        {{ getCompletedLevels() }}/{{ currentChapterLevels.length }} FLOORS CLEARED
+      </span>
+      <span class="dungeon-stat-sep">|</span>
+      <span class="dungeon-stat">
+        <span class="stat-icon">📖</span>
+        CHƯƠNG {{ selectedChapter }}: {{ currentChapterName }}
+      </span>
+    </div>
   </div>
 
   <div class="screen game-play" *ngIf="gameState === 'PLAYING'">
