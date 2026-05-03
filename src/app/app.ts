@@ -1,6 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { GameEngineService } from './services/game-engine';
+import { CharacterService, PlayerService, PlayerProfile } from './services/character.service';
+import { Phase2Service, Character, ShopCharacter, Skin, DailyQuest, Achievement, LeaderboardEntry, Inventory } from './services/phase2.service';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 @Component({
@@ -14,10 +16,28 @@ export class AppComponent implements OnInit {
   
   constructor(
     private sanitizer: DomSanitizer,
-    private gameService: GameEngineService
+    private gameService: GameEngineService,
+    private charService: CharacterService,
+    private playerService: PlayerService,
+    private phase2: Phase2Service
   ) {}
 
   activeSettingsTab: string = 'global_resources';
+
+  // ================= PHASE 2: SHOP & SOCIAL =================
+  activeShopTab: 'characters' | 'skins' | 'items' | 'inventory' = 'characters';
+  shopCharacters: ShopCharacter[] = [];
+  shopSkins: Skin[] = [];
+  shopItems: any[] = [];
+  inventory: Inventory | null = null;
+  dailyQuests: DailyQuest[] = [];
+  achievements: Achievement[] = [];
+  leaderboard: LeaderboardEntry[] = [];
+  selectedShopChar: ShopCharacter | null = null;
+  shopMsg: string = '';
+  questMsg: string = '';
+  achievementMsg: string = '';
+  sortLeaderboard: 'gold' | 'levels' = 'gold';
 
   openSettings() {
     this.gameState = 'SETTINGS';
@@ -38,7 +58,7 @@ export class AppComponent implements OnInit {
   }
 
   // ================= 1. QUẢN LÝ LUỒNG MÀN HÌNH =================
-  gameState: 'MAIN_MENU' | 'CHAR_SELECT' | 'CHAPTER_SELECT' | 'LEVEL_SELECT' | 'PLAYING' | 'SETTINGS' = 'MAIN_MENU';
+  gameState: 'MAIN_MENU' | 'CHAR_SELECT' | 'CHAPTER_SELECT' | 'LEVEL_SELECT' | 'PLAYING' | 'SETTINGS' | 'SHOP' | 'QUESTS' | 'ACHIEVEMENTS' | 'LEADERBOARD' = 'MAIN_MENU';
   
   selectedChar: string = '';
   selectedChapter: number = 1;
@@ -62,38 +82,44 @@ export class AppComponent implements OnInit {
   currentMessage: string = "Dungeon OS initialized.. Ready for commands!";
   sqlKeywords: string[] = ['SELECT', 'FROM', 'WHERE', 'UPDATE', 'SET', 'INSERT', 'INTO', 'VALUES', 'DELETE', 'AND', 'OR', 'ORDER', 'BY', 'DESC', 'ASC', 'LIMIT'];
 
-  // Character data with stats, lore, and metadata
-  characters = [
-    {
-      id: 'Pink_Monster',
-      displayName: 'Quỷ Hồng',
-      classLabel: 'SÁT THỦ BÓNG ĐÊM',
-      glowColor: '#ff6eb4',
-      stats: { atk: 85, def: 40, spd: 70, int: 55 },
-      lore: 'Một sinh vật bí ẩn từ vùng đất Hồng Lam. Tốc độ di chuyển nhanh như chớp, chuyên tấn công bất ngờ từ bóng tối. Kẻ thù khó lòng phản ứng kịp.'
-    },
-    {
-      id: 'Owlet_Monster',
-      displayName: 'Cú Mèo Chiến',
-      classLabel: 'PHÁP SƯ LINH HỒI',
-      glowColor: '#7ecfff',
-      stats: { atk: 50, def: 65, spd: 45, int: 90 },
-      lore: 'Bá chủ của khu rừng U Minh. Sở hữu trí tuệ vượt trội, có thể nhìn thấu mọi bẫy và mã độc trong hệ thống. Đối thủ của Cú Mèo Chiến thường bế tắc trước khi kịp hiểu chuyện gì đang xảy ra.'
-    },
-    {
-      id: 'Dude_Monster',
-      displayName: 'Chiến Binh Bạo Chúa',
-      classLabel: 'ĐỠ ĐỠ ĐỜI ĐỜI',
-      glowColor: '#ffa500',
-      stats: { atk: 70, def: 90, spd: 35, int: 50 },
-      lore: 'Vệ binh huyền thoại của Lâu Đài Cổ Đại. Sức phòng thủ không gì sánh được, có thể đỡ mọi đòn tấn công SQL Injection. Mỗi bước chân của hắn làm rung chuyển cả dungeon.'
-    }
-  ];
+  // Player profile (gold)
+  playerProfile: PlayerProfile | null = null;
 
+  // Character data — 4 class mới từ backend
+  characters: Character[] = [];
   hoveredChar: string | null = null;
 
-  get previewChar() {
-    return this.characters.find(c => c.id === this.hoveredChar) || this.characters.find(c => c.id === this.selectedChar) || this.characters[0];
+  // Map element → icon
+  elementIcons: Record<string, string> = {
+    fire: '🔥',
+    poison: '☠',
+    ice: '❄',
+    lightning: '⚡'
+  };
+
+  get previewChar(): Character {
+    const id = this.hoveredChar || this.selectedChar;
+    return this.characters.find(c => c.id === id) || this.characters[0];
+  }
+
+  getElementIcon(element: string): string {
+    return this.elementIcons[element] || '⚔';
+  }
+
+  getCharacterSpriteClass(charId: string | null, anim: string): string {
+    if (!charId) return 'sprite warrior-idle';
+    const spriteMap: Record<string, string> = {
+      warrior: 'warrior',
+      assassin: 'assassin',
+      mage: 'mage',
+      marksman: 'marksman',
+      // Legacy sprites still supported
+      Pink_Monster: 'pink',
+      Owlet_Monster: 'owlet',
+      Dude_Monster: 'dude'
+    };
+    const prefix = spriteMap[charId] || 'warrior';
+    return `sprite ${prefix}-${anim}`;
   }
 
   // Chapter data for Quest Board
@@ -201,6 +227,24 @@ export class AppComponent implements OnInit {
   }
 
   ngOnInit() {
+    // Load characters from backend
+    this.charService.getAllCharacters().subscribe({
+      next: (chars) => {
+        this.characters = chars;
+      },
+      error: () => {
+        this.currentMessage = "> ERROR: Cannot load characters!";
+      }
+    });
+
+    // Load player profile
+    this.playerService.getProfile().subscribe({
+      next: (profile) => {
+        this.playerProfile = profile;
+      },
+      error: () => {}
+    });
+
     // Lấy game state từ backend: nếu có progress → dùng, chưa có → init level 1
     this.gameService.getGameState().subscribe({
       next: (res) => {
@@ -218,6 +262,147 @@ export class AppComponent implements OnInit {
         });
       }
     });
+  }
+
+  // ================= PHASE 2: SHOP =================
+  openShop() {
+    this.gameState = 'SHOP';
+    this.shopMsg = '';
+    this.phase2.getShopCharacters().subscribe({
+      next: (chars) => { this.shopCharacters = chars; },
+      error: () => { this.shopMsg = 'Không tải được dữ liệu shop!'; }
+    });
+    this.phase2.getItems().subscribe({
+      next: (items) => { this.shopItems = items; },
+      error: () => {}
+    });
+    this.phase2.getInventory().subscribe({
+      next: (inv) => { this.inventory = inv; },
+      error: () => {}
+    });
+    this.selectedShopChar = this.shopCharacters.find(c => c.id === this.selectedChar) || this.shopCharacters[0] || null;
+    this.loadShopSkins();
+  }
+
+  loadShopSkins() {
+    if (this.selectedShopChar) {
+      this.phase2.getSkins(this.selectedShopChar.id).subscribe({
+        next: (skins) => { this.shopSkins = skins; },
+        error: () => {}
+      });
+    }
+  }
+
+  selectShopChar(char: ShopCharacter) {
+    this.selectedShopChar = char;
+    this.shopMsg = '';
+    this.loadShopSkins();
+  }
+
+  doBuyCharacter() {
+    if (!this.selectedShopChar) return;
+    this.phase2.buyCharacter('player1', this.selectedShopChar.id).subscribe({
+      next: (res) => {
+        this.shopMsg = res.message || 'Mua thành công!';
+        if (res.message?.includes('thành công')) {
+          this.phase2.getShopCharacters().subscribe({
+            next: (chars) => {
+              this.shopCharacters = chars;
+              this.selectedShopChar = chars.find(c => c.id === this.selectedShopChar!.id) || null;
+            }
+          });
+          this.playerService.getProfile().subscribe({ next: p => this.playerProfile = p });
+        }
+      },
+      error: () => { this.shopMsg = 'Lỗi khi mua nhân vật!'; }
+    });
+  }
+
+  doBuySkin(skin: Skin) {
+    this.phase2.buySkin('player1', skin.id).subscribe({
+      next: (res) => {
+        this.shopMsg = res.message || 'Mua thành công!';
+        if (res.message?.includes('thành công')) {
+          this.loadShopSkins();
+          this.phase2.getInventory().subscribe({ next: i => this.inventory = i });
+          this.playerService.getProfile().subscribe({ next: p => this.playerProfile = p });
+        }
+      },
+      error: () => { this.shopMsg = 'Lỗi khi mua skin!'; }
+    });
+  }
+
+  doBuyItem(itemId: string, price: number) {
+    this.phase2.buyItem('player1', itemId, 1).subscribe({
+      next: (res) => {
+        this.shopMsg = res.message || 'Mua thành công!';
+        if (res.message?.includes('thành công')) {
+          this.phase2.getItems().subscribe({ next: i => this.shopItems = i });
+          this.phase2.getInventory().subscribe({ next: inv => this.inventory = inv });
+          this.playerService.getProfile().subscribe({ next: p => this.playerProfile = p });
+        }
+      },
+      error: () => { this.shopMsg = 'Lỗi khi mua vật phẩm!'; }
+    });
+  }
+
+  // ================= PHASE 2: DAILY QUESTS =================
+  openQuests() {
+    this.gameState = 'QUESTS';
+    this.questMsg = '';
+    this.phase2.getDailyQuests().subscribe({
+      next: (quests) => { this.dailyQuests = quests; },
+      error: () => { this.questMsg = 'Không tải được nhiệm vụ!'; }
+    });
+  }
+
+  doClaimQuest(questId: string) {
+    this.phase2.claimQuest('player1', questId).subscribe({
+      next: (res) => {
+        this.questMsg = res.message || '';
+        this.phase2.getDailyQuests().subscribe({
+          next: (q) => { this.dailyQuests = q; }
+        });
+        this.playerService.getProfile().subscribe({ next: p => this.playerProfile = p });
+      },
+      error: () => { this.questMsg = 'Lỗi khi nhận thưởng!'; }
+    });
+  }
+
+  // ================= PHASE 2: ACHIEVEMENTS =================
+  openAchievements() {
+    this.gameState = 'ACHIEVEMENTS';
+    this.achievementMsg = '';
+    this.phase2.getAchievements().subscribe({
+      next: (achs) => { this.achievements = achs; },
+      error: () => { this.achievementMsg = 'Không tải được thành tựu!'; }
+    });
+  }
+
+  getAchievedCount(): number {
+    return this.achievements.filter(a => a.unlocked).length;
+  }
+
+  // ================= PHASE 2: LEADERBOARD =================
+  openLeaderboard() {
+    this.gameState = 'LEADERBOARD';
+    this.phase2.getLeaderboard(this.sortLeaderboard).subscribe({
+      next: (lb) => { this.leaderboard = lb; },
+      error: () => {}
+    });
+  }
+
+  switchLeaderboardSort(sort: 'gold' | 'levels') {
+    this.sortLeaderboard = sort;
+    this.phase2.getLeaderboard(sort).subscribe({
+      next: (lb) => { this.leaderboard = lb; },
+      error: () => {}
+    });
+  }
+
+  // ================= HELPER =================
+  closePhase2() {
+    this.gameState = 'MAIN_MENU';
   }
 
   // ================= LEVEL DATA PER CHAPTER =================
@@ -321,12 +506,26 @@ export class AppComponent implements OnInit {
 
   // ================= CÁC HÀM CHUYỂN MÀN HÌNH =================
   startGame() {
-    this.gameState = 'CHAR_SELECT';
+    // If character not yet selected, go to char select
+    if (!this.selectedChar) {
+      this.gameState = 'CHAR_SELECT';
+      return;
+    }
+    this.gameState = 'CHAPTER_SELECT';
   }
 
-  chooseCharacter(charName: string) {
-    this.selectedChar = charName;
-    this.gameState = 'CHAPTER_SELECT';
+  chooseCharacter(charId: string) {
+    this.selectedChar = charId;
+    this.playerService.selectCharacter(charId).subscribe({
+      next: (profile) => {
+        this.playerProfile = profile;
+        this.gameState = 'CHAPTER_SELECT';
+      },
+      error: () => {
+        // Offline mode: still proceed
+        this.gameState = 'CHAPTER_SELECT';
+      }
+    });
   }
 
   chooseChapter(chapId: number) {
@@ -463,17 +662,11 @@ export class AppComponent implements OnInit {
 
   // ================= CÁC HÀM GIAO DIỆN & TIỆN ÍCH =================
   getCharacterClass() {
-    let prefix = 'pink';
-    if (this.selectedChar === 'Owlet_Monster') prefix = 'owlet';
-    if (this.selectedChar === 'Dude_Monster') prefix = 'dude';
-    return `${prefix}-${this.charAnimState}`; 
+    return this.getCharacterSpriteClass(this.selectedChar, this.charAnimState);
   }
 
   getStaticCharacterClass() {
-    let prefix = 'pink';
-    if (this.selectedChar === 'Owlet_Monster') prefix = 'owlet';
-    if (this.selectedChar === 'Dude_Monster') prefix = 'dude';
-    return `${prefix}-idle`; 
+    return this.getCharacterSpriteClass(this.selectedChar, 'idle');
   }
 
   formatLog(log: string): SafeHtml {

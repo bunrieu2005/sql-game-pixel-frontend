@@ -43,8 +43,11 @@
       <button class="mc-btn mc-btn--play" (click)="startGame()">
         <span class="mc-btn-icon">&#9654;</span> CHƠI NGAY
       </button>
-      <button class="mc-btn mc-btn--gray">
-        <span class="mc-btn-icon">&#9733;</span> BẢNG XẾP HẠNG
+      <button class="mc-btn mc-btn--gray" (click)="openShop()">
+        <span class="mc-btn-icon">&#9733;</span> SHOP
+      </button>
+      <button class="mc-btn mc-btn--gray" (click)="openLeaderboard()">
+        <span class="mc-btn-icon">&#9830;</span> BẢNG XẾP HẠNG
       </button>
       <button class="mc-btn mc-btn--gray" (click)="openSettings()">
         <span class="mc-btn-icon">&#9881;</span> CÀI ĐẶT
@@ -97,8 +100,14 @@
       &lt; QUAY LẠI
     </button>
 
-    <!-- Header title -->
-    <h1 class="pixel-text title-text char-select-title">CHỌN NHÂN VẬT</h1>
+    <!-- Header: title + gold display -->
+    <div class="char-select-header">
+      <h1 class="pixel-text title-text char-select-title">CHỌN NHÂN VẬT</h1>
+      <div class="gold-display" *ngIf="playerProfile">
+        <span class="gold-icon">💰</span>
+        <span>{{ playerProfile.gold }} Gold</span>
+      </div>
+    </div>
 
     <div class="char-split-container">
 
@@ -110,15 +119,19 @@
             *ngFor="let char of characters"
             class="char-list-item"
             [class.active]="hoveredChar === char.id || selectedChar === char.id"
+            [class.selected]="selectedChar === char.id"
             (mouseenter)="hoveredChar = char.id"
             (mouseleave)="hoveredChar = null"
             (click)="chooseCharacter(char.id)">
-            <div class="sprite" [ngClass]="char.id + '-idle'" style="transform: scale(2);"></div>
+            <!-- Element icon as avatar -->
+            <div class="char-list-avatar" [style.color]="char.avatarColor">
+              {{ getElementIcon(char.element) }}
+            </div>
             <div class="char-list-info">
-              <span class="char-list-name">{{ char.displayName }}</span>
+              <span class="char-list-name">{{ char.name }}</span>
               <span class="char-list-class">{{ char.classLabel }}</span>
             </div>
-            <div class="char-list-arrow">&#9654;</div>
+            <div class="char-list-arrow" [style.color]="char.avatarColor">&#9654;</div>
           </div>
         </div>
       </div>
@@ -126,18 +139,38 @@
       <!-- RIGHT: Character preview (always shows selected/hovered or first) -->
       <div class="char-preview-panel">
         <div class="char-preview-inner" *ngIf="previewChar">
-          <!-- Character sprite large -->
+          <!-- Character element icon large -->
           <div class="char-preview-sprite-wrap">
-            <div class="sprite" [ngClass]="previewChar.id + '-idle'" style="transform: scale(5);"></div>
-            <div class="char-preview-glow" [style.background]="previewChar.glowColor"></div>
+            <div class="char-element-icon" [style.color]="previewChar.avatarColor">
+              {{ getElementIcon(previewChar.element) }}
+            </div>
+            <div class="char-preview-glow" [style.background]="previewChar.avatarColor"></div>
           </div>
 
           <!-- Character name -->
-          <h2 class="char-preview-name" [style.color]="previewChar.glowColor">{{ previewChar.displayName }}</h2>
+          <h2 class="char-preview-name" [style.color]="previewChar.avatarColor">{{ previewChar.name }}</h2>
           <div class="char-preview-class-label">{{ previewChar.classLabel }}</div>
+
+          <!-- Element + Weapon tags -->
+          <div class="char-preview-tags">
+            <span class="element-tag" [style.background]="previewChar.avatarColor + '22'" [style.color]="previewChar.avatarColor" [style.border-color]="previewChar.avatarColor">
+              {{ getElementIcon(previewChar.element) }} {{ previewChar.elementLabel }}
+            </span>
+            <span class="weapon-tag">{{ previewChar.weapon }}</span>
+          </div>
 
           <!-- Stats bars -->
           <div class="char-stats">
+            <div class="stat-row">
+              <div class="stat-label">
+                <span class="stat-icon">❤</span>
+                <span>HP</span>
+              </div>
+              <div class="stat-bar-bg">
+                <div class="stat-bar-fill stat-bar--hp" [style.width.%]="previewChar.stats.hp"></div>
+              </div>
+              <span class="stat-value">{{ previewChar.stats.hp }}</span>
+            </div>
             <div class="stat-row">
               <div class="stat-label">
                 <span class="stat-icon">⚔️</span>
@@ -164,28 +197,38 @@
                 <span>TỐC ĐỘ</span>
               </div>
               <div class="stat-bar-bg">
-                <div class="stat-bar-fill stat-bar--spd" [style.width.%]="previewChar.stats.spd"></div>
+                <div class="stat-bar-fill stat-bar--spd" [style.width.%]="previewChar.stats.speed"></div>
               </div>
-              <span class="stat-value">{{ previewChar.stats.spd }}</span>
+              <span class="stat-value">{{ previewChar.stats.speed }}</span>
             </div>
             <div class="stat-row">
               <div class="stat-label">
-                <span class="stat-icon">🧠</span>
-                <span>TRÍ TUỆ</span>
+                <span class="stat-icon">🎯</span>
+                <span>CRIT</span>
               </div>
               <div class="stat-bar-bg">
-                <div class="stat-bar-fill stat-bar--int" [style.width.%]="previewChar.stats.int"></div>
+                <div class="stat-bar-fill stat-bar--crit" [style.width.%]="previewChar.stats.crit * 3"></div>
               </div>
-              <span class="stat-value">{{ previewChar.stats.int }}</span>
+              <span class="stat-value">{{ previewChar.stats.crit }}%</span>
             </div>
           </div>
 
           <!-- Lore text -->
-          <div class="char-lore">{{ previewChar.lore }}</div>
+          <div class="char-lore">{{ previewChar.description }}</div>
 
           <!-- Select button -->
-          <button class="mc-btn-select" (click)="chooseCharacter(previewChar.id)">
-            <span>&#10003;</span> CHỌN NHÂN VẬT NÀY
+          <button class="mc-btn-select" (click)="chooseCharacter(previewChar.id)"
+            [style.background]="selectedChar === previewChar.id
+              ? 'linear-gradient(180deg, ' + previewChar.avatarColor + ' 0%, ' + previewChar.avatarColor + '80 100%)'
+              : 'linear-gradient(180deg, #3c8527 0%, #2a5c1a 100%)'">
+            <span>{{ selectedChar === previewChar.id ? '✓' : '▶' }}</span>
+            {{ selectedChar === previewChar.id ? 'ĐÃ CHỌN' : 'CHỌN NHÂN VẬT NÀY' }}
+          </button>
+
+          <!-- Bắt đầu chơi (chỉ khi đã chọn) -->
+          <button class="mc-btn-start-game" *ngIf="selectedChar"
+            (click)="gameState = 'CHAPTER_SELECT'">
+            ▶ BẮT ĐẦU CHƠI
           </button>
         </div>
       </div>
@@ -539,6 +582,276 @@
         </div>
         
       </div>
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       PHASE 2: SHOP SCREEN
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="screen shop-screen" *ngIf="gameState === 'SHOP'">
+    <div class="mc-settings-window shop-window">
+
+      <div class="mc-settings-header">
+        <button class="mc-btn-back" (click)="closePhase2()"> &#60; Quay Lại </button>
+        <div class="mc-settings-title">&#9733; SHOP</div>
+        <div class="gold-display-header" *ngIf="playerProfile">
+          <span class="gold-icon">&#128176;</span> {{ playerProfile.gold }} Gold
+        </div>
+      </div>
+
+      <!-- Tab bar -->
+      <div class="shop-tabs">
+        <button class="shop-tab" [class.active]="activeShopTab === 'characters'" (click)="activeShopTab = 'characters'">&#9816; Nhân Vật</button>
+        <button class="shop-tab" [class.active]="activeShopTab === 'skins'" (click)="activeShopTab = 'skins'">&#10024; Trang Phục</button>
+        <button class="shop-tab" [class.active]="activeShopTab === 'items'" (click)="activeShopTab = 'items'">&#128188; Vật Phẩm</button>
+        <button class="shop-tab" [class.active]="activeShopTab === 'inventory'" (click)="activeShopTab = 'inventory'">&#128722; Kho Đồ</button>
+      </div>
+
+      <!-- Tab: Characters -->
+      <div class="shop-content" *ngIf="activeShopTab === 'characters'">
+        <div class="shop-msg" *ngIf="shopMsg">{{ shopMsg }}</div>
+        <div class="shop-chars-grid">
+          <div *ngFor="let c of shopCharacters" class="shop-char-card"
+            [class.owned]="c.owned"
+            [class.selected]="selectedShopChar?.id === c.id"
+            (click)="selectShopChar(c)">
+            <div class="shop-char-avatar" [style.color]="c.avatarColor">{{ getElementIcon(c.element) }}</div>
+            <div class="shop-char-name">{{ c.name }}</div>
+            <div class="shop-char-class">{{ c.classLabel }}</div>
+            <div class="shop-char-price" *ngIf="!c.owned">
+              <span class="gold-icon">&#128176;</span> {{ c.price }} Gold
+            </div>
+            <div class="shop-char-owned-badge" *ngIf="c.owned">&#10003; Sở Hữu</div>
+            <div class="shop-char-equipped" *ngIf="c.equippedSkinId">&#10024; Skin: {{ c.equippedSkinId }}</div>
+          </div>
+        </div>
+        <div class="shop-buy-section" *ngIf="selectedShopChar">
+          <div class="shop-preview">
+            <div class="shop-preview-avatar" [style.color]="selectedShopChar.avatarColor">{{ getElementIcon(selectedShopChar.element) }}</div>
+            <div>
+              <h3 [style.color]="selectedShopChar.avatarColor">{{ selectedShopChar.name }}</h3>
+              <p>{{ selectedShopChar.description }}</p>
+              <div class="shop-char-stats-mini">
+                <span>HP {{ selectedShopChar.stats.hp }}</span>
+                <span>ATK {{ selectedShopChar.stats.atk }}</span>
+                <span>DEF {{ selectedShopChar.stats.def }}</span>
+                <span>SPD {{ selectedShopChar.stats.speed }}</span>
+              </div>
+            </div>
+          </div>
+          <button class="shop-buy-btn"
+            *ngIf="!selectedShopChar.owned"
+            (click)="doBuyCharacter()">
+            MUA NGAY &#128176; {{ selectedShopChar.price }} Gold
+          </button>
+          <button class="shop-use-btn" *ngIf="selectedShopChar.owned" (click)="chooseCharacter(selectedShopChar.id)">
+            TRANG BỊ NHÂN VẬT NÀY
+          </button>
+        </div>
+      </div>
+
+      <!-- Tab: Skins -->
+      <div class="shop-content" *ngIf="activeShopTab === 'skins'">
+        <div class="shop-msg" *ngIf="shopMsg">{{ shopMsg }}</div>
+        <p class="shop-hint" *ngIf="!selectedShopChar">Chọn nhân vật ở tab Nhân Vật để xem skin.</p>
+        <div *ngIf="selectedShopChar">
+          <div class="shop-skin-char-label">
+            Skin cho <strong [style.color]="selectedShopChar.avatarColor">{{ selectedShopChar.name }}</strong>
+          </div>
+          <div class="shop-skins-grid">
+            <div *ngFor="let s of shopSkins" class="shop-skin-card" (click)="doBuySkin(s)">
+              <div class="shop-skin-swatch" [style.background]="s.color"></div>
+              <div class="shop-skin-name">{{ s.name }}</div>
+              <div class="shop-skin-desc">{{ s.description }}</div>
+              <div class="shop-skin-price"><span class="gold-icon">&#128176;</span> {{ s.price }} Gold</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Items -->
+      <div class="shop-content" *ngIf="activeShopTab === 'items'">
+        <div class="shop-msg" *ngIf="shopMsg">{{ shopMsg }}</div>
+        <div class="shop-items-grid">
+          <div *ngFor="let item of shopItems" class="shop-item-card">
+            <div class="shop-item-icon">
+              <ng-container [ngSwitch]="item.id">
+                <span *ngSwitchCase="'potion_hp'">&#10084;</span>
+                <span *ngSwitchCase="'potion_mp'">&#9730;</span>
+                <span *ngSwitchCase="'atk_boost'">&#9876;</span>
+                <span *ngSwitchCase="'def_boost'">&#128737;</span>
+                <span *ngSwitchCase="'bomb'">&#128163;</span>
+                <span *ngSwitchCase="'full_restore'">&#9889;</span>
+                <span *ngSwitchDefault>&#10067;</span>
+              </ng-container>
+            </div>
+            <div class="shop-item-name">{{ item.name }}</div>
+            <div class="shop-item-desc">{{ item.description }}</div>
+            <div class="shop-item-bottom">
+              <span class="shop-item-price"><span class="gold-icon">&#128176;</span> {{ item.price }}</span>
+              <button class="shop-item-buy-btn" (click)="doBuyItem(item.id, item.price)">MUA</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab: Inventory -->
+      <div class="shop-content" *ngIf="activeShopTab === 'inventory'">
+        <div *ngIf="!inventory" class="shop-loading">Đang tải...</div>
+        <div *ngIf="inventory">
+          <div class="inv-section">
+            <h4 class="inv-title">&#9816; Nhân Vật ({{ inventory.ownedCharacterIds.length }})</h4>
+            <div class="inv-chars">
+              <span *ngFor="let cid of inventory.ownedCharacterIds" class="inv-tag inv-char-tag">{{ cid }}</span>
+            </div>
+          </div>
+          <div class="inv-section">
+            <h4 class="inv-title">&#10024; Trang Phục ({{ inventory.ownedSkinIds.length }})</h4>
+            <div class="inv-chars">
+              <span *ngFor="let sid of inventory.ownedSkinIds" class="inv-tag inv-skin-tag">{{ sid }}</span>
+            </div>
+          </div>
+          <div class="inv-section">
+            <h4 class="inv-title">&#128188; Vật Phẩm</h4>
+            <div *ngIf="inventory.items && (inventory.items | keyvalue).length === 0" class="inv-empty">Chưa có vật phẩm nào.</div>
+            <div class="inv-items">
+              <div *ngFor="let entry of inventory.items | keyvalue" class="inv-item-row">
+                <span class="inv-item-name">{{ entry.key }}</span>
+                <span class="inv-item-qty">x{{ entry.value }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       PHASE 2: DAILY QUESTS SCREEN
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="screen quest-screen" *ngIf="gameState === 'QUESTS'">
+    <div class="mc-settings-window quest-window">
+
+      <div class="mc-settings-header">
+        <button class="mc-btn-back" (click)="closePhase2()"> &#60; Quay Lại </button>
+        <div class="mc-settings-title">&#128293; NHIỆM VỤ HÀNG NGÀY</div>
+      </div>
+
+      <div class="quest-msg" *ngIf="questMsg">{{ questMsg }}</div>
+
+      <div class="daily-quest-list">
+        <div *ngFor="let q of dailyQuests" class="daily-quest-card"
+          [class.completed]="q.completed"
+          [class.claimed]="q.claimed">
+          <div class="dq-header">
+            <div class="dq-title">{{ q.title }}</div>
+            <div class="dq-reward"><span class="gold-icon">&#128176;</span> {{ q.goldReward }} Gold</div>
+          </div>
+          <div class="dq-desc">{{ q.description }}</div>
+          <div class="dq-progress-bar">
+            <div class="dq-progress-fill" [style.width.%]="(q.progress / q.target) * 100"></div>
+          </div>
+          <div class="dq-progress-label">{{ q.progress }} / {{ q.target }}</div>
+          <button class="dq-claim-btn"
+            *ngIf="q.completed && !q.claimed"
+            (click)="doClaimQuest(q.id)">
+            NHẬN THƯỞNG &#9889;
+          </button>
+          <div class="dq-claimed-badge" *ngIf="q.claimed">&#10003; Đã Nhận</div>
+        </div>
+      </div>
+
+      <div class="quest-hint">
+        <p>&#128221; Hoàn thành level để tăng tiến độ quest. Quest reset vào 00:00 mỗi ngày.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       PHASE 2: ACHIEVEMENTS SCREEN
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="screen achievement-screen" *ngIf="gameState === 'ACHIEVEMENTS'">
+    <div class="mc-settings-window achievement-window">
+
+      <div class="mc-settings-header">
+        <button class="mc-btn-back" (click)="closePhase2()"> &#60; Quay Lại </button>
+        <div class="mc-settings-title">&#127941; THÀNH TỰU</div>
+        <div class="ach-progress-label">
+          {{ getAchievedCount() }} / {{ achievements.length }}
+        </div>
+      </div>
+
+      <div class="ach-msg" *ngIf="achievementMsg">{{ achievementMsg }}</div>
+
+      <div class="achievement-list">
+        <div *ngFor="let a of achievements" class="achievement-card"
+          [class.unlocked]="a.unlocked"
+          [class.locked]="!a.unlocked">
+          <div class="ach-icon-wrap">
+            <ng-container [ngSwitch]="a.icon">
+              <span *ngSwitchCase="'chapter'" class="ach-icon">&#128218;</span>
+              <span *ngSwitchCase="'crown'" class="ach-icon">&#128081;</span>
+              <span *ngSwitchCase="'team'" class="ach-icon">&#128101;</span>
+              <span *ngSwitchCase="'gold'" class="ach-icon">&#128176;</span>
+              <span *ngSwitchCase="'skin'" class="ach-icon">&#10024;</span>
+              <span *ngSwitchCase="'star'" class="ach-icon">&#11088;</span>
+              <span *ngSwitchDefault class="ach-icon">&#127941;</span>
+            </ng-container>
+          </div>
+          <div class="ach-info">
+            <div class="ach-name">{{ a.name }}</div>
+            <div class="ach-desc">{{ a.description }}</div>
+            <div class="ach-reward"><span class="gold-icon">&#128176;</span> {{ a.goldReward }} Gold</div>
+          </div>
+          <div class="ach-status">
+            <span *ngIf="a.unlocked" class="ach-unlocked">&#10003;</span>
+            <span *ngIf="!a.unlocked" class="ach-locked">&#128274;</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       PHASE 2: LEADERBOARD SCREEN
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="screen leaderboard-screen" *ngIf="gameState === 'LEADERBOARD'">
+    <div class="mc-settings-window leaderboard-window">
+
+      <div class="mc-settings-header">
+        <button class="mc-btn-back" (click)="closePhase2()"> &#60; Quay Lại </button>
+        <div class="mc-settings-title">&#9830; BẢNG XẾP HẠNG</div>
+      </div>
+
+      <div class="lb-sort-bar">
+        <button class="lb-sort-btn" [class.active]="sortLeaderboard === 'gold'" (click)="switchLeaderboardSort('gold')">
+          &#128176; Theo Vàng
+        </button>
+        <button class="lb-sort-btn" [class.active]="sortLeaderboard === 'levels'" (click)="switchLeaderboardSort('levels')">
+          &#127941; Theo Level
+        </button>
+      </div>
+
+      <div class="leaderboard-table-wrap">
+        <div *ngIf="leaderboard.length === 0" class="lb-empty">Chưa có dữ liệu.</div>
+        <div *ngFor="let entry of leaderboard; let i = index" class="lb-row"
+          [class.lb-me]="entry.username === 'player1'"
+          [class.lb-top3]="i < 3">
+          <div class="lb-rank">
+            <span *ngIf="i === 0" class="lb-medal">&#129351;</span>
+            <span *ngIf="i === 1" class="lb-medal">&#129352;</span>
+            <span *ngIf="i === 2" class="lb-medal">&#129353;</span>
+            <span *ngIf="i >= 3" class="lb-rank-num">{{ entry.rank }}</span>
+          </div>
+          <div class="lb-username">{{ entry.username }}</div>
+          <div class="lb-gold"><span class="gold-icon">&#128176;</span> {{ entry.gold }}</div>
+          <div class="lb-levels">Lv {{ entry.levelsCompleted }}</div>
+        </div>
+      </div>
+
     </div>
   </div>
 
